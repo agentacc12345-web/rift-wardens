@@ -245,6 +245,10 @@ body.host-badge .foot-free { display: none; }
 }
 .foot-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .foot-free { white-space: nowrap; }
+.foot-more { white-space: nowrap; font-size: 9px; color: var(--dim); }
+.foot-more a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.foot-more a:hover { color: var(--accent2); }
+@media (max-width: 520px) { .foot-more-lbl { display: none; } }
 .ad-slot { display: none; }
 
 /* ---------------- overlays ---------------- */
