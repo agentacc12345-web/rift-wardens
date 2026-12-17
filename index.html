@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Rift Wardens — Tower Defense × Deckbuilder</title>
+<meta name="description" content="A free browser tower defense deckbuilder. 15 waves, 4 tower types, card drafts every wave. Play instantly on mobile or desktop — no install.">
+<meta name="theme-color" content="#0c0a0c">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230c0a0c%27/%3E%3Cpath d=%27M32 10 L50 32 L32 54 L14 32 Z%27 fill=%27%23ff9b4a%27/%3E%3C/svg%3E">
+<meta property="og:title" content="Rift Wardens — Tower Defense × Deckbuilder">
+<meta property="og:description" content="Free browser tower defense deckbuilder. 15 waves, 4 towers, card drafts. No install.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230c0a0c%27/%3E%3Cpath d=%27M32 10 L50 32 L32 54 L14 32 Z%27 fill=%27%23ff9b4a%27/%3E%3Cpath d=%27M32 20 L42 32 L32 44 L22 32 Z%27 fill=%27%23ffd166%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-theme="ember">
+<div id="app">
+  <header id="hud">
+    <div class="brand">
+      <span class="brand-mark">◆</span>
+      <div class="brand-text">
+        <b data-i18n="brand">RIFT WARDENS</b>
+        <small data-i18n="brand.sub">Tower Defense × Deckbuilder</small>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="k" data-i18n="hud.wave">Wave</span><span class="v" id="hud-wave">1/15</span></div>
+      <div class="stat hp"><span class="k" data-i18n="hud.base">Base HP</span><span class="v" id="hud-hp">20</span></div>
+      <div class="stat gold"><span class="k" data-i18n="hud.gold">Gold</span><span class="v" id="hud-gold">150</span></div>
+      <div class="stat energy"><span class="k" data-i18n="hud.energy">Energy</span><span class="v" id="hud-energy">3/10</span><i class="ebar"><s id="hud-ebar"></s></i></div>
+    </div>
+    <div class="controls">
+      <div class="speed-group">
+        <button class="btn spd active" id="btn-speed-1" data-speed="1" data-i18n-title="hud.speed1">1×</button>
+        <button class="btn spd" id="btn-speed-2" data-speed="2" data-i18n-title="hud.speed2">2×</button>
+        <button class="btn icon" id="btn-pause" data-i18n-title="hud.pause">❚❚</button>
+      </div>
+      <button class="btn icon" id="btn-theme" data-i18n-title="hud.theme">🎨</button>
+      <button class="btn lang" id="btn-lang">KO</button>
+    </div>
+  </header>
+
+  <main id="stage-wrap">
+    <canvas id="game" width="960" height="528"></canvas>
+    <div id="banner" class="banner">
+      <b data-i18n="banner.title">Defend the rift!</b>
+      <span data-i18n="banner.sub">Tap a tower below, then tap a tile next to the path.</span>
+    </div>
+    <div id="tower-panel" class="tower-panel hidden">
+      <div class="tp-head"><b id="tp-name">Archer Tower</b><span id="tp-level">Lv 1</span></div>
+      <div class="tp-stats" id="tp-stats"></div>
+      <div class="tp-actions">
+        <button class="btn primary" id="tp-upgrade">Upgrade</button>
+        <button class="btn" id="tp-sell">Sell</button>
+        <button class="btn icon" id="tp-close">✕</button>
+      </div>
+    </div>
+    <div id="toast" class="toast hidden"></div>
+    <div id="pause-layer" class="overlay hidden">
+      <div class="overlay-card small">
+        <h2 data-i18n="pause.title">Paused</h2>
+        <button class="btn primary big" id="btn-resume" data-i18n="pause.resume">Resume</button>
+      </div>
+    </div>
+  </main>
+
+  <section id="shop">
+    <div class="shop-label" data-i18n="shop.title">Build</div>
+    <div id="tower-buttons" class="tower-buttons"></div>
+  </section>
+
+  <section id="hand-wrap">
+    <div class="hand-head">
+      <span class="hand-title" data-i18n="hand.title">Hand</span>
+      <span class="deck-count" id="deck-count">Deck 10</span>
+    </div>
+    <div id="hand" class="hand"></div>
+  </section>
+
+  <footer id="foot">
+    <span class="foot-note" data-i18n="foot.hint">Pick a tower, then tap a free tile.</span>
+    <span class="foot-free" data-i18n="footer.free">Free · No install</span>
+    <div class="ad-slot" id="ad-slot-1" data-slot="AD_SLOT_PLACEHOLDER" aria-hidden="true"></div>
+  </footer>
+</div>
+
+<!-- draft overlay -->
+<div id="draft" class="overlay hidden">
+  <div class="overlay-card wide">
+    <h2 data-i18n="draft.title">Choose a card</h2>
+    <p class="sub" id="draft-sub">Wave 1 cleared — pick one card to add to your deck.</p>
+    <div id="draft-cards" class="draft-cards"></div>
+    <div class="draft-foot"><span id="draft-deck">Deck 10</span></div>
+  </div>
+</div>
+
+<!-- result overlay -->
+<div id="result" class="overlay hidden">
+  <div class="overlay-card wide result-card">
+    <div class="result-head">
+      <h2 id="result-title">VICTORY</h2>
+      <p class="sub" id="result-sub"></p>
+    </div>
+    <div class="result-body">
+      <canvas id="result-canvas" width="1080" height="1350"></canvas>
+      <div class="result-stats">
+        <div class="rs"><span data-i18n="result.wave">Wave</span><b id="rs-wave">15/15</b></div>
+        <div class="rs"><span data-i18n="result.score">Score</span><b id="rs-score">0</b></div>
+        <div class="rs"><span data-i18n="result.kills">Kills</span><b id="rs-kills">0</b></div>
+        <div class="rs"><span data-i18n="result.hp">Base HP</span><b id="rs-hp">0</b></div>
+        <div class="rs"><span data-i18n="result.best">Best score</span><b id="rs-best">0</b></div>
+      </div>
+    </div>
+    <div class="result-actions">
+      <button class="btn primary" id="btn-download" data-i18n="result.download">Save result card</button>
+      <button class="btn" id="btn-copy" data-i18n="result.copy">Copy text</button>
+      <button class="btn" id="btn-again" data-i18n="result.again">Play again</button>
+      <button class="btn" id="btn-result-themes" data-i18n="result.themes">Themes</button>
+    </div>
+    <p class="share-hint" data-i18n="result.shareHint"></p>
+    <div class="ad-slot" id="ad-slot-2" data-slot="AD_SLOT_PLACEHOLDER" aria-hidden="true"></div>
+  </div>
+</div>
+
+<!-- theme overlay -->
+<div id="theme" class="overlay hidden">
+  <div class="overlay-card wide theme-card">
+    <div class="theme-head">
+      <h2 data-i18n="theme.title">Themes</h2>
+      <button class="btn icon" id="btn-theme-close">✕</button>
+    </div>
+    <p class="sub" data-i18n="theme.sub"></p>
+    <div id="theme-list" class="theme-list"></div>
+    <p class="theme-note" data-i18n="theme.note"></p>
+    <p class="theme-note dim" data-i18n="theme.restoreHint"></p>
+  </div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/game.js"></script>
+<script src="assets/ui.js"></script>
+</body>
+</html>
