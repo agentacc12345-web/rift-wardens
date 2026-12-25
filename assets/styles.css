@@ -333,25 +333,32 @@ body.host-badge .foot-free { display: none; }
 .theme-badge { font-size: 9px; padding: 2px 6px; border-radius: 999px; background: rgba(255,255,255,.1); }
 .pay-box { margin-top: 8px; padding: 8px; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid var(--line); }
 .pay-box .lbl { font-size: 9.5px; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; display: block; margin-bottom: 3px; }
+.pay-hint { margin: 0 0 8px; }
 .pay-addr { font-family: ui-monospace, Menlo, monospace; font-size: 9.5px; word-break: break-all; color: #ffd9a8; margin-bottom: 6px; }
-.tx-row { display: flex; gap: 4px; }
-.tx-row input {
-  flex: 1; min-width: 0;
+.pay-qr-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
+.pay-qr { width: 128px; height: 128px; flex: none; border-radius: 6px; background: #fff; padding: 4px; image-rendering: pixelated; }
+.pay-qr-row .btn { flex: 1 1 72px; width: auto; min-height: 34px; padding: 6px 8px; }
+.eip681-link { display: block; width: 100%; text-align: center; text-decoration: none; margin: 4px 0 6px; padding: 7px 8px; font-size: 11px; }
+.pay-gas { font-size: 10px; line-height: 1.4; color: #ffd9a8; opacity: .9; margin: 0 0 8px; }
+.tx-stack { display: flex; flex-direction: column; gap: 6px; }
+.tx-stack input {
+  width: 100%; min-width: 0; height: 34px;
   background: rgba(255,255,255,.06);
   border: 1px solid var(--line);
   border-radius: 7px;
   padding: 6px 8px;
   color: var(--text);
   font-size: 11px;
-  height: 32px;
   font-family: ui-monospace, Menlo, Consolas, monospace;
 }
-.tx-row input:focus { outline: none; border-color: var(--accent); }
+.tx-stack input:focus { outline: none; border-color: var(--accent); }
+.tx-stack .btn { width: 100%; }
 .pay-status { font-size: 10px; margin-top: 6px; line-height: 1.4; min-height: 13px; }
 .pay-status.ok { color: var(--good); }
 .pay-status.err { color: var(--bad); }
 .theme-note { font-size: 10px; color: var(--dim); line-height: 1.45; margin: 12px 0 0; }
 .theme-note.dim { opacity: .7; margin-top: 6px; }
+.theme-support a { color: var(--accent2); text-decoration: underline; }
 
 /* ---------------- responsive ---------------- */
 @media (max-width: 560px) {
@@ -401,6 +408,8 @@ body.host-badge .foot-free { display: none; }
   .theme-name { flex: 1; }
   .theme-desc { flex-basis: 100%; min-height: 0; }
   .theme-item .btn { width: auto; flex: 1; }
+  .tx-stack .btn, .eip681-link { width: 100%; flex: 0 0 auto; }
+  .pay-qr-row .btn { width: auto; flex: 1 1 72px; }
 }
 @media (max-height: 620px) {
   .brand-text small { display: none; }

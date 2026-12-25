@@ -610,13 +610,19 @@ window.RW = window.RW || {};
         action +
         '<div class="pay-box hidden" data-pay="' + id + '">' +
           '<span class="lbl">' + RW.t('theme.payTitle') + ' · ' + price + '</span>' +
-          '<p class="sub" style="margin:0 0 6px">' + RW.t('theme.payHint', { price: price }) + '</p>' +
+          '<p class="sub pay-hint">' + RW.t('theme.payHint', { price: price }) + '</p>' +
           '<span class="lbl">' + RW.t('theme.wallet') + '</span>' +
           '<div class="pay-addr">' + RW.PAY.address + '</div>' +
-          '<div class="tx-row"><button class="btn" data-copy-addr="1" style="padding:6px 8px">' + RW.t('theme.copyAddr') + '</button>' +
-          (th.price ? '<img src="assets/qr-' + th.price + '.svg" alt="USDC QR" style="width:46px;height:46px;border-radius:4px;background:#fff;padding:2px">' : '') + '</div>' +
+          (th.price ?
+            '<div class="pay-qr-row">' +
+              '<img class="pay-qr" src="assets/qr-' + th.price + '.svg" alt="EIP-681 USDC transfer QR — ' + price + ' USDC on Base" width="128" height="128">' +
+              '<button class="btn" data-copy-addr="1">' + RW.t('theme.copyAddr') + '</button>' +
+            '</div>' +
+            '<a class="btn eip681-link" data-eip681="' + id + '" href="' + eip681Url(th.price) + '">' + RW.t('theme.payWallet', { price: price }) + '</a>' +
+            '<p class="pay-gas">' + RW.t('theme.gasLine') + '</p>'
+            : '') +
           '<span class="lbl" style="margin-top:6px">' + RW.t('theme.txLabel') + '</span>' +
-          '<div class="tx-row"><input type="text" class="tx-input" placeholder="' + RW.t('theme.txPlaceholder') + '" autocomplete="off" spellcheck="false">' +
+          '<div class="tx-stack"><input type="text" class="tx-input" placeholder="' + RW.t('theme.txPlaceholder') + '" autocomplete="off" spellcheck="false">' +
           '<button class="btn primary" data-verify="' + id + '">' + RW.t('theme.verify') + '</button></div>' +
           '<div class="pay-status"></div>' +
         '</div>';
@@ -663,6 +669,43 @@ window.RW = window.RW || {};
     }
   }
 
+  function eip681Url(priceUsd) {
+    return 'ethereum:' + RW.PAY.usdc + '@' + RW.PAY.chainId + '/transfer?address=' + RW.PAY.address +
+      '&uint256=' + Math.round(priceUsd * 1e6);
+  }
+
+  /* shared across every product on this origin — one tx hash unlocks one product */
+  function readUsedTx() {
+    try {
+      var raw = localStorage.getItem(RW.PAY.usedTxKey);
+      var map = raw ? JSON.parse(raw) : {};
+      return (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+    } catch (e) { return {}; }
+  }
+  function writeUsedTx(map) { try { localStorage.setItem(RW.PAY.usedTxKey, JSON.stringify(map)); } catch (e) {} }
+  function usedTxByOther(hash) {
+    var rec = readUsedTx()[String(hash || '').toLowerCase()];
+    if (rec && rec.product && rec.product !== RW.PAY.productId) return rec.product;
+    return null;
+  }
+  function recordUsedTx(hash) {
+    var h = String(hash || '').toLowerCase();
+    var map = readUsedTx();
+    if (map[h] && map[h].product && map[h].product !== RW.PAY.productId) return map[h].product;
+    map[h] = { product: RW.PAY.productId, unlockedAt: new Date().toISOString() };
+    writeUsedTx(map);
+    return null;
+  }
+  (function backfillUsedTx() {
+    try {
+      if (!store.unlocked) return;
+      Object.keys(store.unlocked).forEach(function (k) {
+        var tx = store.unlocked[k] && store.unlocked[k].tx;
+        if (tx && !readUsedTx()[String(tx).toLowerCase()]) recordUsedTx(tx);
+      });
+    } catch (e) {}
+  })();
+
   async function rpcCall(url, method, params) {
     var ctrl = new AbortController();
     var timer = setTimeout(function () { ctrl.abort(); }, 12000);
@@ -673,7 +716,7 @@ window.RW = window.RW || {};
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: method, params: params }),
         signal: ctrl.signal
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) { var err = new Error('HTTP ' + res.status); err.status = res.status; throw err; }
       return await res.json();
     } finally {
       clearTimeout(timer);
@@ -686,17 +729,22 @@ window.RW = window.RW || {};
     var h = String(txHash || '').trim().toLowerCase();
     if (!/^0x[0-9a-f]{64}$/.test(h)) return { error: 'format' };
 
-    var receipt = null, responded = false, lastErr = null;
+    var receipt = null, answeredNull = false, saw403 = false, lastErr = null;
     for (var i = 0; i < RW.PAY.rpc.length; i++) {
       try {
         var out = await rpcCall(RW.PAY.rpc[i], 'eth_getTransactionReceipt', [h]);
-        responded = true;
         if (out && out.result) { receipt = out.result; break; }
+        if (out && out.result === null) { answeredNull = true; break; }
         if (out && out.error) lastErr = out.error;
-      } catch (e) { lastErr = e; }
+      } catch (e) {
+        if (e && (e.status === 403 || /\b403\b/.test(String(e.message || '')))) saw403 = true;
+        lastErr = e;
+      }
     }
-    if (!responded) return { error: 'rpc', detail: lastErr ? String(lastErr.message || lastErr) : '' };
-    if (!receipt) return { error: 'receipt' };
+    if (!receipt) {
+      if (answeredNull || saw403) return { error: 'receipt' };
+      return { error: 'rpc', detail: lastErr ? String(lastErr.message || lastErr) : '' };
+    }
     if (String(receipt.status) !== '0x1') return { error: 'reverted' };
 
     var total = 0n;
@@ -722,6 +770,15 @@ window.RW = window.RW || {};
   async function verifyAndUnlock(id, txHash, statusEl, btn) {
     var th = RW.THEMES[id];
     if (!th) return;
+    var hash = String(txHash || '').trim().toLowerCase();
+    if (/^0x[0-9a-f]{64}$/.test(hash)) {
+      var otherProd = usedTxByOther(hash);
+      if (otherProd) {
+        statusEl.className = 'pay-status err';
+        statusEl.textContent = RW.t('theme.err.usedOther', { other: otherProd });
+        return;
+      }
+    }
     var label = btn.textContent;
     statusEl.className = 'pay-status';
     statusEl.textContent = RW.t('theme.verifying');
@@ -729,6 +786,12 @@ window.RW = window.RW || {};
     try {
       var res = await verifyPayment(txHash, th.price);
       if (res.ok) {
+        var otherProd2 = usedTxByOther(hash);
+        if (otherProd2) {
+          statusEl.className = 'pay-status err';
+          statusEl.textContent = RW.t('theme.err.usedOther', { other: otherProd2 });
+          return;
+        }
         var used = false;
         if (store.unlocked) {
           Object.keys(store.unlocked).forEach(function (k) {
@@ -749,6 +812,7 @@ window.RW = window.RW || {};
         };
         store.theme = id;
         saveStore();
+        recordUsedTx(hash);
         statusEl.className = 'pay-status ok';
         statusEl.textContent = RW.t('theme.unlocked', { theme: themeName(id) });
         RW.game.setTheme(id);

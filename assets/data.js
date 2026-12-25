@@ -301,6 +301,8 @@ window.RW = window.RW || {};
     usdc: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
     chainId: 8453,
     chainName: 'Base',
-    rpc: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com', 'https://base.llamarpc.com']
+    rpc: ['https://mainnet.base.org', 'https://base.drpc.org', 'https://1rpc.io/base'],
+    productId: 'rift-wardens',
+    usedTxKey: 'agentacc.used_tx.v1'
   };
 })(window.RW);
