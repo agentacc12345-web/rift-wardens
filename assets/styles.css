@@ -338,7 +338,8 @@ body.host-badge .foot-free { display: none; }
 .pay-qr-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
 .pay-qr { width: 128px; height: 128px; flex: none; border-radius: 6px; background: #fff; padding: 4px; image-rendering: pixelated; }
 .pay-qr-row .btn { flex: 1 1 72px; width: auto; min-height: 34px; padding: 6px 8px; }
-.eip681-link { display: block; width: 100%; text-align: center; text-decoration: none; margin: 4px 0 6px; padding: 7px 8px; font-size: 11px; }
+.eip681-link { display: block; width: 100%; text-align: center; text-decoration: none; color: var(--text); margin: 4px 0 6px; padding: 7px 8px; font-size: 11px; }
+.eip681-link:hover { border-color: var(--accent); color: var(--accent2); }
 .pay-gas { font-size: 10px; line-height: 1.4; color: #ffd9a8; opacity: .9; margin: 0 0 8px; }
 .tx-stack { display: flex; flex-direction: column; gap: 6px; }
 .tx-stack input {
